@@ -29,6 +29,7 @@ $("#hdr").outerHTML = `
     <a href="csapat.html" ${page === "team" ? 'class="on"' : ""}><span class="na">A </span>csapat</a>
     <a href="technika.html" ${page === "tech" ? 'class="on"' : ""}><span class="na">A </span>technika</a>
     <a href="galeria.html" ${page === "gallery" ? 'class="on"' : ""}><span class="na">A </span>paddock</a>
+    <a href="hirek.html" ${page === "news" ? 'class="on"' : ""}>Hírek</a>
     <a href="webshop.html" ${page === "shop" ? 'class="on"' : ""}>Webshop</a>
     <a href="csapat.html#kapcsolat">Csatlakozz<span class="na"> ↗</span></a>
   </nav>
@@ -44,7 +45,7 @@ $("#ftr").outerHTML = `
   <div class="fgrid">
     <div><img src="assets/img/logo-mark.png" alt="LSVT Powerteam by Sövér" width="141" height="40" style="height:40px;width:auto;margin-bottom:16px">
       <p>LS_VT Coaching &amp; Management – gokart pilóták felkészítése, csapatmenedzsment és csapatruházat.</p></div>
-    <div><h4>Oldalak</h4><ul><li><a href="csapat.html">Csapat</a></li><li><a href="galeria.html">Galéria</a></li><li><a href="webshop.html">Webshop</a></li><li><a href="csapat.html#kapcsolat">Kapcsolat</a></li></ul></div>
+    <div><h4>Oldalak</h4><ul><li><a href="csapat.html">Csapat</a></li><li><a href="galeria.html">Galéria</a></li><li><a href="hirek.html">Hírek</a></li><li><a href="webshop.html">Webshop</a></li><li><a href="csapat.html#kapcsolat">Kapcsolat</a></li></ul></div>
     <div><h4>Webshop</h4><ul><li><a href="webshop.html?k=Férfi ruházat">Férfi ruházat</a></li><li><a href="webshop.html?k=Női ruházat">Női ruházat</a></li><li><a href="webshop.html?k=Gyerek ruházat">Gyerek ruházat</a></li><li><a href="webshop.html?k=Kiegészítők">Kiegészítők</a></li></ul></div>
     <div><h4>Elérhetőség</h4><ul><li>7150 Bonyhád, Fáy ltp. 7/A. 3/8.</li><li><a href="tel:+36203145919">${SHOP.phone}</a></li><li><a href="mailto:${SHOP.email}">${SHOP.email}</a></li>
       <li>${socialHTML()}</li></ul></div>

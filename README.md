@@ -11,6 +11,7 @@ Statikus oldal (HTML/CSS/JS, build nélkül).
 | `webshop.html` | 52 termék: kategória, keresés, rendezés, méret/szín, darabszám, kosár, pénztár (`?termek=<id>` megnyit egy terméket) |
 | `aszf.html` | Az LS-VT Kft. ÁSZF-je a régi oldalról, változatlan szöveggel |
 | `adatvedelem.html` | Adatkezelési tájékoztató **tervezet** (jogásszal ellenőriztetni) |
+| `hirek.html` | Hírek / versenybeszámolók az Instagramról (statikus HTML, a `tools/instagram_sync.py` generálja) |
 | `404.html` | Hibaoldal ismeretlen címekre |
 | `kezeles-*.html` | Admin: rendelések és üzenetek (bejelentkezés, státusz, belső megjegyzés). Szándékosan nehezen kitalálható név, nincs a menüben, noindex |
 
@@ -28,6 +29,10 @@ Helyi futtatás: `python3 -m http.server` → http://localhost:8000
 4. A projektben az adóasszisztens is fut, ezért a nyilvános regisztrációt nem kapcsoljuk ki; egy regisztrált, de nem admin felhasználó a rendelésekhez nem fér hozzá (RLS + shop_admins).
 
 Ha a `BACKEND.url` üres, a pénztár e-mailes tartalék módban működik. Az árakat a szerver (`shop_place_order`) számolja a `shop_products` / `shop_product_variants` táblából; árváltozáskor a `products.json`-t és a seed SQL-t is frissíteni kell.
+
+## Instagram-hírek
+A `.github/workflows/instagram.yml` naponta lefut, és a `tools/instagram_sync.py` behúzza a legutóbbi posztokat (kép, szöveg, link) a `hirek.html`-be és a kezdőlap „Friss hírek” blokkjába, majd commitol.
+Beállítás: GitHub repó → Settings → Secrets and variables → Actions → `IG_USER_ID` és `IG_ACCESS_TOKEN` (Facebook-oldalhoz kötött, nem lejáró oldal-kulcs). Opcionális változó: `IG_TAG` (pl. `versenybeszamolo`), ekkor csak az ilyen címkés posztok kerülnek ki. Kulcs nélkül a feladat kihagyja a frissítést.
 
 ## Hátravan élesítés előtt
 - Új rendelésről e-mail értesítés (és visszaigazolás a vevőnek) – ehhez e-mail-küldő szolgáltatás kell (pl. Resend) egy Supabase Edge Functionnel. Online fizetés (Barion/Stripe) később.
