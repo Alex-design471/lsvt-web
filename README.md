@@ -30,6 +30,12 @@ Helyi futtatás: `python3 -m http.server` → http://localhost:8000
 
 Ha a `BACKEND.url` üres, a pénztár e-mailes tartalék módban működik. Az árakat a szerver (`shop_place_order`) számolja a `shop_products` / `shop_product_variants` táblából; árváltozáskor a `products.json`-t és a seed SQL-t is frissíteni kell.
 
+## Termékek szerkesztése
+Az admin oldalon a „Termékek” fülön az ár, a név, az elérhetőség és a méret szerinti árak szerkeszthetők; a webshop betöltéskor az adatbázisból veszi ezeket (`shop_catalog`), a képek és leírások a `products.json`-ből jönnek.
+
+## Supabase ébren tartása
+A `.github/workflows/supabase-keepalive.yml` naponta lekéri a katalógust, hogy az ingyenes projekt ne szüneteljen. Ha hibát jelez, a projekt szünetel: Supabase → Restore.
+
 ## Instagram-hírek
 A `.github/workflows/instagram.yml` naponta lefut, és a `tools/instagram_sync.py` behúzza a legutóbbi posztokat (kép, szöveg, link) a `hirek.html`-be és a kezdőlap „Friss hírek” blokkjába, majd commitol.
 Beállítás: GitHub repó → Settings → Secrets and variables → Actions → `IG_USER_ID` és `IG_ACCESS_TOKEN` (Facebook-oldalhoz kötött, nem lejáró oldal-kulcs). Opcionális változó: `IG_TAG` (pl. `versenybeszamolo`), ekkor csak az ilyen címkés posztok kerülnek ki. Kulcs nélkül a feladat kihagyja a frissítést.

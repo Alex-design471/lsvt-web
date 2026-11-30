@@ -4,7 +4,7 @@
   const el = id => document.getElementById(id);
   if (!BACKEND.url || !window.supabase) { el("cfg").hidden = false; el("adm-sub").textContent = ""; return; }
   const sb = window.supabase.createClient(BACKEND.url, BACKEND.key);
-  let orders = [], messages = [], filter = "nyitott";
+  let orders = [], messages = [], products = [], filter = "nyitott";
 
   const show = async () => {
     const { data: { session } } = await sb.auth.getSession();
@@ -22,12 +22,13 @@
 
   async function load() {
     el("list").innerHTML = `<p class="steps">Betöltés…</p>`;
-    const [o, m] = await Promise.all([
+    const [o, m, pr] = await Promise.all([
       sb.from("shop_orders").select("*").order("created_at", { ascending: false }).limit(500),
-      sb.from("shop_messages").select("*").order("created_at", { ascending: false }).limit(300)]);
-    const error = o.error || m.error;
+      sb.from("shop_messages").select("*").order("created_at", { ascending: false }).limit(300),
+      sb.from("shop_products").select("id,name,price,active,shop_product_variants(id,size,color,price)").order("name")]);
+    const error = o.error || m.error || pr.error;
     if (error) { el("list").innerHTML = `<p class="form-err">Nem sikerült betölteni: ${esc(error.message)}</p>`; return; }
-    orders = o.data; messages = m.data;
+    orders = o.data; messages = m.data; products = pr.data;
     render();
   }
 
@@ -36,7 +37,25 @@
     const groups = { nyitott: ["Nyitott", orders.filter(open)], ...Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, [v, orders.filter(o => o.status === k)]])), osszes: ["Összes", orders] };
     const unread = messages.filter(x => !x.handled).length;
     el("filters").innerHTML = Object.entries(groups).map(([k, [n, l]]) => `<button class="chip ${k === filter ? "on" : ""}" data-f="${k}">${n} <sup>${l.length}</sup></button>`).join("")
-      + `<button class="chip ${filter === "uzenetek" ? "on" : ""}" data-f="uzenetek">Üzenetek <sup>${unread ? unread + " új" : messages.length}</sup></button>`;
+      + `<button class="chip ${filter === "uzenetek" ? "on" : ""}" data-f="uzenetek">Üzenetek <sup>${unread ? unread + " új" : messages.length}</sup></button>`
+      + `<button class="chip ${filter === "termekek" ? "on" : ""}" data-f="termekek">Termékek <sup>${products.length}</sup></button>`;
+    if (filter === "termekek") {
+      const vtxt = p => p.shop_product_variants.map(v => `${v.size}${v.color ? " | " + v.color : ""} = ${v.price}`).join("\n");
+      el("list").innerHTML = `<p class="steps">Az ár bruttó forintban. Méret szerinti ár soronként: <code>3XL = 14450</code>, színnel: <code>M/L | Athletic Grey = 1340</code>. A képeket és leírásokat a fejlesztő módosítja.</p>`
+        + products.map(p => `
+      <article class="adm-order adm-prod" data-pid="${p.id}">
+        <header><div><strong>${esc(p.name)}</strong><small>#${p.id}</small></div>
+          <span class="adm-st ${p.active ? "st-teljesitve" : "st-torolve"}">${p.active ? "Elérhető" : "Rejtve"}</span></header>
+        <div class="adm-actions">
+          <input data-pname value="${esc(p.name)}" aria-label="Név">
+          <input data-pprice type="number" min="0" step="1" value="${p.price}" aria-label="Alapár (Ft)" style="max-width:130px;flex:0 1 130px">
+          <label style="display:flex;gap:8px;align-items:center"><input data-pactive type="checkbox" ${p.active ? "checked" : ""} style="min-width:0;flex:none"> Elérhető</label>
+        </div>
+        <textarea data-pvar rows="${Math.max(2, p.shop_product_variants.length + 1)}" placeholder="Méret szerinti árak (opcionális)" aria-label="Méret szerinti árak">${esc(vtxt(p))}</textarea>
+        <div class="adm-actions"><button class="btn btn-red" data-psave>Mentés</button></div>
+      </article>`).join("");
+      return;
+    }
     if (filter === "uzenetek") {
       el("list").innerHTML = messages.length ? messages.map(x => `
       <article class="adm-order" data-mid="${x.id}">
@@ -69,6 +88,27 @@
 
   el("filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); } };
   el("list").onclick = async e => {
+    const ps = e.target.closest("[data-psave]");
+    if (ps) {
+      const card = ps.closest("[data-pid]"), id = +card.dataset.pid;
+      const price = parseInt(card.querySelector("[data-pprice]").value, 10);
+      const rows = card.querySelector("[data-pvar]").value.split("\n").map(l => l.trim()).filter(Boolean);
+      const vars = [];
+      for (const l of rows) {
+        const m = l.match(/^(.+?)(?:\s*\|\s*(.+?))?\s*=\s*(\d+)$/);
+        if (!m) { toast("Hibás sor: " + l); return; }
+        vars.push({ product_id: id, size: m[1].trim(), color: m[2] ? m[2].trim() : null, price: +m[3] });
+      }
+      if (!(price >= 0)) { toast("Az ár nem lehet üres."); return; }
+      ps.disabled = true;
+      const up = await sb.from("shop_products").update({ name: card.querySelector("[data-pname]").value.trim(), price, active: card.querySelector("[data-pactive]").checked }).eq("id", id);
+      let err = up.error;
+      if (!err) err = (await sb.from("shop_product_variants").delete().eq("product_id", id)).error;
+      if (!err && vars.length) err = (await sb.from("shop_product_variants").insert(vars)).error;
+      ps.disabled = false;
+      if (err) { toast("Mentés sikertelen: " + err.message); return; }
+      toast("Mentve ✓ – a webshopban azonnal érvényes"); load(); return;
+    }
     const d = e.target.closest("[data-done]");
     if (d) {
       d.disabled = true;

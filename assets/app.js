@@ -37,6 +37,7 @@ $("#hdr").outerHTML = `
     <button class="cartbtn" id="cartOpen" aria-label="Kosár">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
       <b id="cartCount">0</b></button>
+    <button class="cartbtn burger" id="burger" aria-label="Menü" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   </div>
 </div></header>`;
 
@@ -68,7 +69,22 @@ addEventListener("scroll", solid); solid();
 
 /* ---------- termékek ---------- */
 let PRODUCTS = [];
-const productsReady = fetch("assets/products.json").then(r => r.json()).then(d => (PRODUCTS = d));
+/* A képek és leírások a products.json-ből jönnek; az árat, a méret szerinti árat és az elérhetőséget
+   az adatbázis (admin termékszerkesztő) adja. Ha az adatbázis nem érhető el, a fájl adatai maradnak. */
+const productsReady = fetch("assets/products.json").then(r => r.json()).then(async d => {
+  if (BACKEND.url) {
+    try {
+      const live = new Map((await rpc("shop_catalog", null)).map(x => [x.id, x]));
+      d = d.filter(p => !live.has(p.id) || live.get(p.id).active).map(p => {
+        const x = live.get(p.id); if (!x) return p;
+        const variants = x.variants.map(v => ({ size: v.size, ...(v.color ? { color: v.color } : {}), price: v.price }));
+        const max = Math.max(x.price, ...variants.map(v => v.price));
+        return { ...p, name: x.name, price: x.price, max: max > x.price ? max : null, variants };
+      });
+    } catch { /* hálózati hiba: marad a fájl szerinti katalógus */ }
+  }
+  return (PRODUCTS = d);
+});
 const byId = id => PRODUCTS.find(p => p.id === id);
 const priceTxt = p => p.max && p.max !== p.price ? `${ft(p.price)} – ${ft(p.max)}` : ft(p.price);
 
@@ -121,6 +137,11 @@ $("#items").onclick = e => {
 const openDrawer = () => { $("#drawer").classList.add("on"); $("#ov").classList.add("on"); };
 const closeAll = () => ["#drawer", "#ov", "#modal"].forEach(s => $(s).classList.remove("on"));
 $("#cartOpen").onclick = openDrawer;
+/* Telefonos menü: a hamburger gomb lenyitja a menüt, linkre kattintva vagy Esc-re bezáródik. */
+const setNav = open => { $("#nav").classList.toggle("open", open); $("#burger").setAttribute("aria-expanded", open); };
+$("#burger").onclick = () => setNav(!$("#nav").classList.contains("open"));
+$("#nav").addEventListener("click", e => { if (e.target.closest("a")) setNav(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") setNav(false); });
 $("#ov").onclick = closeAll;
 document.addEventListener("keydown", e => e.key === "Escape" && closeAll());
 document.addEventListener("click", e => {

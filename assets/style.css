@@ -355,3 +355,4 @@ h2{font-size:3.1rem}
 .st-torolve{opacity:.5}
 @media(max-width:820px){.adm-cols{grid-template-columns:1fr}}
 .form-ok{color:#5fd38d}
+.adm-prod textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--fg);padding:10px 12px;font:13px/1.5 ui-monospace,monospace}.adm .steps code{color:#fff}
